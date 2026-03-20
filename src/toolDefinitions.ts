@@ -3,6 +3,10 @@ import {
   ParamBuildNumber,
   ParamStageNumber,
   ParamStepId,
+  ParamBranch,
+  ParamBuildStatus,
+  ParamLimit,
+  ParamPage,
 } from "./schema";
 
 export const TOOL_DEFINITIONS = [
@@ -18,6 +22,24 @@ export const TOOL_DEFINITIONS = [
     paramsSchema: {
       repoSlug: ParamRepoSlug,
       buildNumber: ParamBuildNumber,
+    },
+  },
+  {
+    name: "drone_build_list" as const,
+    description: [
+      "List recent builds for a repository on ${DRONE_SERVER_URL}.",
+      "",
+      "Use this tool when you need to:",
+      "- Get a list of recent builds for a repository",
+      "- Find the last successful (or failed) build",
+      "- Check build history filtered by branch or status",
+    ].join("\n"),
+    paramsSchema: {
+      repoSlug: ParamRepoSlug,
+      branch: ParamBranch,
+      status: ParamBuildStatus,
+      limit: ParamLimit,
+      page: ParamPage,
     },
   },
   {

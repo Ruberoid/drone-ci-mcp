@@ -27,3 +27,25 @@ export const ParamStepId = z
     "The build step number. Indicated by the field 'number' on a step in response from the drone_build_info tool"
   )
   .gt(0);
+
+export const ParamBranch = z
+  .string()
+  .optional()
+  .describe("Filter builds by branch name (e.g. 'main', 'master')");
+
+export const ParamBuildStatus = z
+  .enum(["success", "failure", "error", "killed", "running", "pending", "blocked", "skipped", "declined", "waiting_on_dependencies"])
+  .optional()
+  .describe("Filter builds by status");
+
+export const ParamLimit = z
+  .number()
+  .optional()
+  .describe("Maximum number of builds to return")
+  .gt(0);
+
+export const ParamPage = z
+  .number()
+  .optional()
+  .describe("Page number for pagination (starts at 1)")
+  .gt(0);

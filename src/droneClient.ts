@@ -25,11 +25,16 @@ export class DroneClient {
     });
   }
 
-  private async request(path: string, method = "GET"): Promise<object> {
+  private async request(
+    path: string,
+    method = "GET",
+    params?: Record<string, string | number>,
+  ): Promise<object> {
     try {
       const { data } = await this._axios.request({
         method,
         url: path,
+        params,
       });
       return data;
     } catch (error) {
@@ -43,6 +48,20 @@ export class DroneClient {
 
   async getBuild(repoSlug: string, buildNumber: number) {
     return await this.request(`api/repos/${repoSlug}/builds/${buildNumber}`);
+  }
+
+  async listBuilds(
+    repoSlug: string,
+    options?: { branch?: string; status?: string; limit?: number; page?: number },
+  ) {
+    const params: Record<string, string | number> = {};
+    if (options?.branch) params.branch = options.branch;
+    if (options?.page) params.page = options.page;
+    // When filtering by status, fetch more from server to have enough after client-side filtering
+    params.limit = options?.status
+      ? Math.max((options.limit ?? 25) * 5, 50)
+      : (options?.limit ?? 25);
+    return await this.request(`api/repos/${repoSlug}/builds`, "GET", params);
   }
 
   async getStepLogs(

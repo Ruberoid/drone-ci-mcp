@@ -2,7 +2,53 @@ import yaml from "js-yaml";
 import type { ToolHandlers } from "./types";
 import { ApiError, DroneClient } from "./droneClient";
 
+function formatDuration(started: number, finished: number): string {
+  if (!started || !finished) return "-";
+  const secs = finished - started;
+  const m = Math.floor(secs / 60);
+  const s = secs % 60;
+  return m > 0 ? `${m}m ${s}s` : `${s}s`;
+}
+
 export const TOOL_HANDLERS = {
+  drone_build_list: async (context, { repoSlug, branch, status, limit, page }) => {
+    const droneClient = new DroneClient(context.serverUrl, context.accessToken);
+    try {
+      let builds = await droneClient.listBuilds(repoSlug, { branch, status, limit, page }) as Array<any>;
+      if (status) builds = builds.filter((b) => b.status === status);
+      if (limit) builds = builds.slice(0, limit);
+      if (!Array.isArray(builds) || builds.length === 0) {
+        return `# Builds in **${repoSlug}**\n\nNo builds found.`;
+      }
+
+      const filters: string[] = [];
+      if (branch) filters.push(`branch: \`${branch}\``);
+      if (status) filters.push(`status: \`${status}\``);
+      const filterLine = filters.length ? `\nFilters: ${filters.join(", ")}\n` : "\n";
+
+      const header = `# Builds in **${repoSlug}**\n${filterLine}\n`;
+      const tableHeader = "| # | Status | Event | Ref | Message | Author | Duration |\n|---|--------|-------|-----|---------|--------|----------|\n";
+      const rows = builds.map((b) => {
+        const msg = (b.message ?? "").replace(/\n.*/s, "").slice(0, 60);
+        const duration = formatDuration(b.started, b.finished);
+        const ref = b.target || b.ref || "-";
+        const author = b.author_login || b.sender || "-";
+        return `| ${b.number} | ${b.status} | ${b.event} | ${ref} | ${msg} | ${author} | ${duration} |`;
+      });
+
+      return header + tableHeader + rows.join("\n");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 404) {
+        throw new ApiError(
+          "Request failed with status code 404, this could indicate that the reposlug is invalid." +
+            " Drone build links are of the format {host}/{owner}/{repo}/{build_number}." +
+            " The reposlug is of the format {owner}/{repo}.",
+          404
+        );
+      }
+      throw error;
+    }
+  },
   drone_build_info: async (context, { repoSlug, buildNumber }) => {
     let output = `# Build **${buildNumber}** in **${repoSlug}**\n\n`;
     const droneClient = new DroneClient(context.serverUrl, context.accessToken);
