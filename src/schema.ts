@@ -40,12 +40,14 @@ export const ParamBuildStatus = z
 
 export const ParamLimit = z
   .number()
+  .int()
+  .gt(0)
   .optional()
-  .describe("Maximum number of builds to return")
-  .gt(0);
+  .describe("Maximum number of builds to return");
 
 export const ParamPage = z
   .number()
+  .int()
+  .gt(0)
   .optional()
-  .describe("Page number for pagination (starts at 1)")
-  .gt(0);
+  .describe("Page number for pagination (starts at 1)");
