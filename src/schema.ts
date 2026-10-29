@@ -33,6 +33,11 @@ export const ParamBranch = z
   .optional()
   .describe("Filter builds by branch name (e.g. 'main', 'master')");
 
+export const ParamTag = z
+  .string()
+  .optional()
+  .describe("Filter builds by tag name (e.g. '1.2.0'). Cannot be combined with branch");
+
 export const ParamBuildStatus = z
   .enum(["success", "failure", "error", "killed", "running", "pending", "blocked", "skipped", "declined", "waiting_on_dependencies"])
   .optional()

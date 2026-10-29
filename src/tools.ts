@@ -17,7 +17,9 @@ const SCAN_PAGE_SIZE = 100;
 const SCAN_MAX_BUILDS = 500;
 
 export const TOOL_HANDLERS = {
-  drone_build_list: async (context, { repoSlug, branch, status, limit, page }) => {
+  drone_build_list: async (context, { repoSlug, branch, tag, status, limit, page }) => {
+    // Drone silently prefers branch over tag; refuse rather than drop the tag.
+    if (branch && tag) throw new Error("Use either branch or tag, not both");
     const droneClient = new DroneClient(context.serverUrl, context.accessToken);
     const pageSize = limit ?? DEFAULT_PAGE_SIZE;
     const pageNumber = page ?? 1;
@@ -27,6 +29,7 @@ export const TOOL_HANDLERS = {
       if (!status) {
         builds = (await droneClient.listBuilds(repoSlug, {
           branch,
+          tag,
           perPage: pageSize,
           page: pageNumber,
         })) as Array<any>;
@@ -40,6 +43,7 @@ export const TOOL_HANDLERS = {
         for (let p = 1; scanned < SCAN_MAX_BUILDS && matches.length < skip + pageSize; p++) {
           const chunk = (await droneClient.listBuilds(repoSlug, {
             branch,
+          tag,
             perPage: SCAN_PAGE_SIZE,
             page: p,
           })) as Array<any>;
@@ -64,6 +68,7 @@ export const TOOL_HANDLERS = {
 
       const filters: string[] = [];
       if (branch) filters.push(`branch: \`${branch}\``);
+      if (tag) filters.push(`tag: \`${tag}\``);
       if (status) filters.push(`status: \`${status}\``);
       const filterLine = filters.length ? `\nFilters: ${filters.join(", ")}\n` : "\n";
 

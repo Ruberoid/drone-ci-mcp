@@ -54,10 +54,11 @@ export class DroneClient {
   // 25) and ignores any status filter.
   async listBuilds(
     repoSlug: string,
-    options?: { branch?: string; perPage?: number; page?: number },
+    options?: { branch?: string; tag?: string; perPage?: number; page?: number },
   ) {
     const params: Record<string, string | number> = {};
     if (options?.branch) params.branch = options.branch;
+    if (options?.tag) params.tag = options.tag;
     if (options?.page) params.page = options.page;
     if (options?.perPage) params.per_page = options.perPage;
     return await this.request(`api/repos/${repoSlug}/builds`, "GET", params);
