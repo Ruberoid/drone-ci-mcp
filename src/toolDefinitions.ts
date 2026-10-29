@@ -33,6 +33,8 @@ export const TOOL_DEFINITIONS = [
       "- Get a list of recent builds for a repository",
       "- Find the last successful (or failed) build",
       "- Check build history filtered by branch or status",
+      "",
+      "Builds come newest first, `limit` per page (max 100); use `page` for older ones.",
     ].join("\n"),
     paramsSchema: {
       repoSlug: ParamRepoSlug,

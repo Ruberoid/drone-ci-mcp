@@ -10,15 +10,56 @@ function formatDuration(started: number, finished: number): string {
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
+const DEFAULT_PAGE_SIZE = 25;
+// Drone's maximum per_page.
+const SCAN_PAGE_SIZE = 100;
+// How far back a status filter looks; each scanned page is one API request.
+const SCAN_MAX_BUILDS = 500;
+
 export const TOOL_HANDLERS = {
   drone_build_list: async (context, { repoSlug, branch, status, limit, page }) => {
     const droneClient = new DroneClient(context.serverUrl, context.accessToken);
+    const pageSize = limit ?? DEFAULT_PAGE_SIZE;
+    const pageNumber = page ?? 1;
     try {
-      let builds = await droneClient.listBuilds(repoSlug, { branch, status, limit, page }) as Array<any>;
-      if (status) builds = builds.filter((b) => b.status === status);
-      if (limit) builds = builds.slice(0, limit);
-      if (!Array.isArray(builds) || builds.length === 0) {
-        return `# Builds in **${repoSlug}**\n\nNo builds found.`;
+      let builds: Array<any>;
+      let scanNote = "";
+      if (!status) {
+        builds = (await droneClient.listBuilds(repoSlug, {
+          branch,
+          perPage: pageSize,
+          page: pageNumber,
+        })) as Array<any>;
+      } else {
+        // Status is filtered here, so `page` counts pages of matching builds.
+        const skip = (pageNumber - 1) * pageSize;
+        const matches: Array<any> = [];
+        let scanned = 0;
+        let oldest: number | undefined;
+        let exhausted = false;
+        for (let p = 1; scanned < SCAN_MAX_BUILDS && matches.length < skip + pageSize; p++) {
+          const chunk = (await droneClient.listBuilds(repoSlug, {
+            branch,
+            perPage: SCAN_PAGE_SIZE,
+            page: p,
+          })) as Array<any>;
+          scanned += chunk.length;
+          if (chunk.length) oldest = chunk[chunk.length - 1].number;
+          matches.push(...chunk.filter((b) => b.status === status));
+          if (chunk.length < SCAN_PAGE_SIZE) {
+            exhausted = true;
+            break;
+          }
+        }
+        builds = matches.slice(skip, skip + pageSize);
+        const range = exhausted
+          ? `all ${scanned} builds`
+          : `the ${scanned} most recent builds (back to #${oldest})`;
+        scanNote = `\nStatus is filtered by this tool, not by Drone: scanned ${range}.\n`;
+      }
+
+      if (builds.length === 0) {
+        return `# Builds in **${repoSlug}**\n\nNo builds found.\n${scanNote}`;
       }
 
       const filters: string[] = [];
@@ -36,7 +77,7 @@ export const TOOL_HANDLERS = {
         return `| ${b.number} | ${b.status} | ${b.event} | ${ref} | ${msg} | ${author} | ${duration} |`;
       });
 
-      return header + tableHeader + rows.join("\n");
+      return header + tableHeader + rows.join("\n") + "\n" + scanNote;
     } catch (error) {
       if (error instanceof ApiError && error.status === 404) {
         throw new ApiError(

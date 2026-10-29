@@ -50,17 +50,16 @@ export class DroneClient {
     return await this.request(`api/repos/${repoSlug}/builds/${buildNumber}`);
   }
 
+  // Drone pages with `page` + `per_page` (1..100, anything else falls back to
+  // 25) and ignores any status filter.
   async listBuilds(
     repoSlug: string,
-    options?: { branch?: string; status?: string; limit?: number; page?: number },
+    options?: { branch?: string; perPage?: number; page?: number },
   ) {
     const params: Record<string, string | number> = {};
     if (options?.branch) params.branch = options.branch;
     if (options?.page) params.page = options.page;
-    // When filtering by status, fetch more from server to have enough after client-side filtering
-    params.limit = options?.status
-      ? Math.max((options.limit ?? 25) * 5, 50)
-      : (options?.limit ?? 25);
+    if (options?.perPage) params.per_page = options.perPage;
     return await this.request(`api/repos/${repoSlug}/builds`, "GET", params);
   }
 

@@ -36,18 +36,21 @@ export const ParamBranch = z
 export const ParamBuildStatus = z
   .enum(["success", "failure", "error", "killed", "running", "pending", "blocked", "skipped", "declined", "waiting_on_dependencies"])
   .optional()
-  .describe("Filter builds by status");
+  .describe(
+    "Filter builds by status. Drone cannot filter by status, so the tool scans the most recent builds (up to 500) and reports how many it scanned"
+  );
 
 export const ParamLimit = z
   .number()
   .int()
   .gt(0)
+  .max(100)
   .optional()
-  .describe("Maximum number of builds to return");
+  .describe("Page size: number of builds to return, 1-100 (default 25)");
 
 export const ParamPage = z
   .number()
   .int()
   .gt(0)
   .optional()
-  .describe("Page number for pagination (starts at 1)");
+  .describe("Page number, starts at 1. Pages are `limit` builds long; with `status`, pages of matching builds");
