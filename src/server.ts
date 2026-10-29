@@ -1,7 +1,7 @@
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { TOOL_DEFINITIONS } from "./toolDefinitions";
 import { ServerContext } from "./types";
-import { TOOL_HANDLERS } from "./tools";
+import { InvalidParamsError, TOOL_HANDLERS } from "./tools";
 import { ApiError } from "./droneClient";
 
 function isApiError(error: unknown) {
@@ -9,6 +9,9 @@ function isApiError(error: unknown) {
 }
 async function logAndFormatError(error: unknown) {
   console.error(error);
+  if (error instanceof InvalidParamsError) {
+    return ["**Error**", error.message].join("\n\n");
+  }
   if (isApiError(error)) {
     const typedError = error as ApiError;
     return [

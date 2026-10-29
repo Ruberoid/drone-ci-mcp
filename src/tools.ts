@@ -10,6 +10,9 @@ function formatDuration(started: number, finished: number): string {
   return m > 0 ? `${m}m ${s}s` : `${s}s`;
 }
 
+// A request the tool refuses before calling Drone; its message reaches the user as is.
+export class InvalidParamsError extends Error {}
+
 const DEFAULT_PAGE_SIZE = 25;
 // Drone's maximum per_page.
 const SCAN_PAGE_SIZE = 100;
@@ -19,7 +22,7 @@ const SCAN_MAX_BUILDS = 500;
 export const TOOL_HANDLERS = {
   drone_build_list: async (context, { repoSlug, branch, tag, status, limit, page }) => {
     // Drone silently prefers branch over tag; refuse rather than drop the tag.
-    if (branch && tag) throw new Error("Use either branch or tag, not both");
+    if (branch && tag) throw new InvalidParamsError("Use either branch or tag, not both");
     const droneClient = new DroneClient(context.serverUrl, context.accessToken);
     const pageSize = limit ?? DEFAULT_PAGE_SIZE;
     const pageNumber = page ?? 1;
